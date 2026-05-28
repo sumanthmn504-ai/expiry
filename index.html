@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Expiry Detection - Stock Management System</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Login Section -->
+    <div id="loginSection" class="auth-container">
+        <div class="auth-box">
+            <h1>Smart Expiry Detection</h1>
+            <p class="tagline">Inventory & Billing Management</p>
+            
+            <div class="auth-tabs">
+                <button class="tab-btn active" onclick="switchAuth('login')">Login</button>
+                <button class="tab-btn" onclick="switchAuth('register')">Register</button>
+            </div>
+
+            <!-- Login Form -->
+            <form id="loginForm" class="auth-form active" onsubmit="handleLogin(event)">
+                <input type="email" id="loginEmail" placeholder="Email" required>
+                <input type="password" id="loginPassword" placeholder="Password" required>
+                <button type="submit" class="btn-primary">Login</button>
+                <p id="loginError" class="error-msg"></p>
+            </form>
+
+            <!-- Register Form -->
+            <form id="registerForm" class="auth-form" onsubmit="handleRegister(event)">
+                <input type="text" id="registerName" placeholder="Business Name" required>
+                <input type="email" id="registerEmail" placeholder="Email" required>
+                <input type="password" id="registerPassword" placeholder="Password" required>
+                <input type="password" id="registerConfirm" placeholder="Confirm Password" required>
+                <input type="tel" id="registerPhone" placeholder="Phone Number" required>
+                <button type="submit" class="btn-primary">Register</button>
+                <p id="registerError" class="error-msg"></p>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main Dashboard (Hidden initially) -->
+    <div id="mainApp" class="main-app hidden">
+        <nav class="navbar">
+            <div class="nav-left">
+                <button class="menu-toggle" id="menuToggle" onclick="toggleMobileMenu()" style="display: none; background: none; border: none; color: #667eea; font-size: 24px; cursor: pointer; padding: 8px;">☰</button>
+                <h2>Smart Expiry Detection</h2>
+            </div>
+            <div class="nav-right">
+                <span id="userDisplay" class="user-info"></span>
+                <div class="notification-bell" onclick="toggleNotifications()">
+                    🔔 <span id="notificationCount" class="badge">0</span>
+                </div>
+                <button class="btn-primary" onclick="toggleTheme()">🌙 Theme</button>
+<button class="btn-logout" onclick="handleLogout()">Logout</button>
+            </div>
+        </nav>
+
+        <!-- Notifications Panel -->
+        <div id="notificationsPanel" class="notifications-panel hidden">
+            <h3>Notifications</h3>
+            <div id="notificationsList" class="notifications-list"></div>
+        </div>
+
+        <!-- Sidebar Navigation -->
+        <div class="sidebar">
+            <button class="nav-btn active" onclick="showSection('dashboard', this)">📊 Dashboard</button>
+            <button class="nav-btn" onclick="showSection('products', this)">📦 Products</button>
+            <button class="nav-btn" onclick="showSection('stock')">📈 Stock Management</button>
+            <button class="nav-btn" onclick="showSection('billing')">💳 Billing</button>
+            <button class="nav-btn" onclick="showSection('reports')">📋 Reports & Analytics</button>
+            <button class="nav-btn" onclick="showSection('settings')">⚙️ Settings</button>
+        </div>
+
+        <!-- Main Content Area -->
+        <div class="content-area">
+
+            <!-- Dashboard Section -->
+            <section id="dashboard" class="section active">
+                <h2>Dashboard</h2>
+                <div class="dashboard-grid">
+                    <div class="dashboard-card">
+                        <h3>Total Products</h3>
+                        <p id="totalProducts" class="stat-number">0</p>
+                    </div>
+                    <div class="dashboard-card">
+                        <h3>Items Expiring Soon</h3>
+                        <p id="expiringItems" class="stat-number warning">0</p>
+                    </div>
+                    <div class="dashboard-card">
+                        <h3>Expired Items</h3>
+                        <p id="expiredItems" class="stat-number danger">0</p>
+                    </div>
+                    <div class="dashboard-card">
+                        <h3>Low Stock Items</h3>
+                        <p id="lowStockItems" class="stat-number">0</p>
+                    </div>
+                </div>
+
+                <div class="dashboard-section">
+                    <h3>Quick Overview</h3>
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Product ID</th>
+                                <th>Product Name</th>
+                                <th>Quantity</th>
+                                <th>Expiry Date</th>
+                                <th>Days Left</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dashboardTable">
+                            <tr><td colspan="6">No products added yet</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Products Management Section -->
+            <section id="products" class="section">
+                <h2>Products Management</h2>
+                
+                <div class="section-controls">
+                    <button class="btn-primary" onclick="showAddProductForm()">+ Add Product</button>
+                    <div class="file-upload-area">
+                        <label>📁 Import from CSV:</label>
+                        <input type="file" id="csvFile" accept=".csv" onchange="handleCSVUpload(event)">
+                    </div>
+                </div>
+
+                <!-- Add/Edit Product Form -->
+                <div id="productForm" class="form-container hidden">
+                    <h3 id="formTitle">Add Product</h3>
+                    <form onsubmit="handleSaveProduct(event)">
+                        <div class="form-group">
+                            <label>Product Name*</label>
+                            <input type="text" id="productName" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Product ID/SKU*</label>
+                            <input type="text" id="productSKU" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Category</label>
+                            <input type="text" id="productCategory">
+                        </div>
+                        <div class="form-group">
+                            <label>Purchase Price*</label>
+                            <input type="number" id="productCostPrice" step="0.01" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Selling Price*</label>
+                            <input type="number" id="productSellingPrice" step="0.01" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Initial Quantity*</label>
+                            <input type="number" id="productQuantity" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Manufacturing Date*</label>
+                            <input type="date" id="productMfgDate" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Expiry Date*</label>
+                            <input type="date" id="productExpiryDate" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Batch Number</label>
+                            <input type="text" id="productBatch">
+                        </div>
+                        <div class="form-group">
+                            <label>Supplier</label>
+                            <input type="text" id="productSupplier">
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn-primary">Save Product</button>
+                            <button type="button" class="btn-secondary" onclick="hideAddProductForm()">Cancel</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Products List -->
+                <div class="products-list">
+                    <h3>All Products</h3>
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Product ID</th>
+                                <th>Name</th>
+                                <th>Category</th>
+                                <th>Cost Price</th>
+                                <th>Selling Price</th>
+                                <th>Qty</th>
+                                <th>Expiry Date</th>
+                                <th>Days Left</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="productsTable">
+                            <tr><td colspan="10">No products added yet</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Stock Management Section -->
+            <section id="stock" class="section">
+                <h2>Stock Management</h2>
+
+                <div class="stock-controls">
+                    <div class="form-group inline">
+                        <label>Select Product:</label>
+                        <select id="stockProductSelect" onchange="loadProductStock()">
+                            <option value="">-- Select Product --</option>
+                        </select>
+                    </div>
+                    <button class="btn-primary" onclick="showStockUpdateForm()">Update Stock</button>
+                </div>
+
+                <!-- Stock Update Form -->
+                <div id="stockUpdateForm" class="form-container hidden">
+                    <h3>Update Stock</h3>
+                    <form onsubmit="handleStockUpdate(event)">
+                        <div class="form-group">
+                            <label>Product*</label>
+                            <select id="stockUpdateProduct" required onchange="loadStockDetails()">
+                                <option value="">-- Select Product --</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Current Quantity</label>
+                            <input type="number" id="currentQty" readonly>
+                        </div>
+                        <div class="form-group">
+                            <label>Action*</label>
+                            <select id="stockAction" required onchange="updateQuantityLabel()">
+                                <option value="">-- Select --</option>
+                                <option value="add">Add Stock</option>
+                                <option value="remove">Remove Stock</option>
+                                <option value="adjust">Adjust Stock</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label id="quantityLabel">Quantity*</label>
+                            <input type="number" id="updateQuantity" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Reason</label>
+                            <textarea id="stockReason"></textarea>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn-primary">Update Stock</button>
+                            <button type="button" class="btn-secondary" onclick="hideStockUpdateForm()">Cancel</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Stock Status -->
+                <div class="stock-status">
+                    <h3>Stock Status & Expiry Alert</h3>
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Product ID</th>
+                                <th>Name</th>
+                                <th>Current Stock</th>
+                                <th>Min Stock Level</th>
+                                <th>Expiry Date</th>
+                                <th>Days Left</th>
+                                <th>Margin on Expiry</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="stockTable">
+                            <tr><td colspan="9">No products added yet</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Billing Section -->
+            <section id="billing" class="section">
+                <h2>Billing & POS</h2>
+
+                <div class="billing-container">
+                    <div class="billing-left">
+                        <h3>Add Items to Bill</h3>
+                        <div class="form-group">
+                            <label>Search Product by ID/Name:</label>
+                            <input type="text" id="billSearchInput" placeholder="Enter Product ID or Name" onkeyup="searchBillingProducts()">
+                        </div>
+                        <div id="billSearchResults" class="search-results"></div>
+
+                        <h3 style="margin-top: 20px;">Or Select Directly:</h3>
+                        <div class="form-group">
+                            <select id="billProductSelect" onchange="addItemToBill()">
+                                <option value="">-- Select Product --</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="billing-right">
+                        <div class="bill-preview">
+                            <h3>Bill Preview</h3>
+                            <table class="table bill-table">
+                                <thead>
+                                    <tr>
+                                        <th>Product</th>
+                                        <th>Price</th>
+                                        <th>Qty</th>
+                                        <th>Discount</th>
+                                        <th>Total</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="billItems">
+                                    <tr><td colspan="6">No items added</td></tr>
+                                </tbody>
+                            </table>
+
+                            <div class="bill-summary">
+                                <div class="summary-row">
+                                    <label>Subtotal:</label>
+                                    <span id="billSubtotal">₹0.00</span>
+                                </div>
+                                <div class="summary-row">
+                                    <label>Total Discount:</label>
+                                    <span id="billTotalDiscount">₹0.00</span>
+                                </div>
+                                <div class="summary-row">
+                                    <label>Total Tax (18%):</label>
+                                    <span id="billTax">₹0.00</span>
+                                </div>
+                                <div class="summary-row total">
+                                    <label>Grand Total:</label>
+                                    <span id="billGrandTotal">₹0.00</span>
+                                </div>
+                            </div>
+
+                            <div class="bill-actions">
+                                <button class="btn-secondary" onclick="clearBill()">Clear Bill</button>
+                                <button class="btn-primary" onclick="completeBill()">Complete Bill</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="recent-bills">
+                    <h3>Recent Bills</h3>
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Bill No.</th>
+                                <th>Date</th>
+                                <th>Items</th>
+                                <th>Amount</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recentBillsTable">
+                            <tr><td colspan="5">No bills created yet</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Reports & Analytics Section -->
+            <section id="reports" class="section">
+                <h2>Reports & Analytics</h2>
+
+                <div class="reports-controls">
+                    <div class="form-group inline">
+                        <label>From Date:</label>
+                        <input type="date" id="reportFromDate">
+                    </div>
+                    <div class="form-group inline">
+                        <label>To Date:</label>
+                        <input type="date" id="reportToDate">
+                    </div>
+                    <button class="btn-primary" onclick="generateReports()">Generate Report</button>
+                </div>
+
+                <div class="reports-grid">
+                    <div class="report-section">
+                        <h3>Expiry Status Report</h3>
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Category</th>
+                                    <th>Count</th>
+                                    <th>Value</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>Expired Items</td>
+                                    <td id="reportExpired">0</td>
+                                    <td id="reportExpiredValue">₹0</td>
+                                </tr>
+                                <tr>
+                                    <td>Expiring Soon (7 days)</td>
+                                    <td id="reportExpiringSoon">0</td>
+                                    <td id="reportExpiringSoonValue">₹0</td>
+                                </tr>
+                                <tr>
+                                    <td>Good Stock</td>
+                                    <td id="reportGoodStock">0</td>
+                                    <td id="reportGoodStockValue">₹0</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="report-section">
+                        <h3>Sales Analysis</h3>
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Metric</th>
+                                    <th>Value</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>Total Sales</td>
+                                    <td id="reportTotalSales">₹0</td>
+                                </tr>
+                                <tr>
+                                    <td>Total Bills</td>
+                                    <td id="reportTotalBills">0</td>
+                                </tr>
+                                <tr>
+                                    <td>Discount Given</td>
+                                    <td id="reportTotalDiscounts">₹0</td>
+                                </tr>
+                                <tr>
+                                    <td>Profit/Loss (Expired Items)</td>
+                                    <td id="reportExpiredLoss">₹0</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Settings Section -->
+            <section id="settings" class="section">
+                <h2>Settings</h2>
+                
+                <div class="settings-container">
+                    <div class="settings-group">
+                        <h3>Notification Settings</h3>
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="notifyExpiry" checked>
+                            Notify when items are expiring (7 days before)
+                        </label>
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="notifyExpired" checked>
+                            Alert for expired items
+                        </label>
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="notifyLowStock" checked>
+                            Alert for low stock
+                        </label>
+                    </div>
+
+                    <div class="settings-group">
+                        <h3>Business Settings</h3>
+                        <div class="form-group">
+                            <label>Minimum Stock Level</label>
+                            <input type="number" id="minStockLevel" value="10">
+                        </div>
+                        <div class="form-group">
+                            <label>Tax Rate (%)</label>
+                            <input type="number" id="taxRate" value="18" step="0.01">
+                        </div>
+                        <div class="form-group">
+                            <label>Discount on Expiring Items (%)</label>
+                            <input type="number" id="expiryDiscount" value="20" step="0.01">
+                        </div>
+                    </div>
+
+                    <div class="settings-actions">
+                        <button class="btn-primary" onclick="saveSettings()">Save Settings</button>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
